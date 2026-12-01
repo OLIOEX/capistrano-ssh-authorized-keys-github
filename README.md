@@ -1,4 +1,4 @@
-# Capistrano Cloudwatch [![Build Status](https://app.travis-ci.com/OLIOEX/capistrano-ssh-authorized-keys-github.svg?branch=main)](https://app.travis-ci.com/olioex/capistrano-ssh-authorized-keys-github) [![Gem Version](https://badge.fury.io/rb/capistrano-ssh-authorized-keys-github.svg)](http://badge.fury.io/rb/capistrano-ssh-authorized-keys-github)
+# Capistrano Cloudwatch [![CI](https://github.com/OLIOEX/capistrano-ssh-authorized-keys-github/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OLIOEX/capistrano-ssh-authorized-keys-github/actions/workflows/ci.yml) [![Gem Version](https://badge.fury.io/rb/capistrano-ssh-authorized-keys-github.svg)](http://badge.fury.io/rb/capistrano-ssh-authorized-keys-github)
 
 Sync organisation SSH public keys to server `authorized_keys` file so they are able to SSH into OS - for [Capistrano v3](https://github.com/capistrano/capistrano).
 
@@ -47,6 +47,13 @@ Users in your organisation will need to have their membership public in order fo
 By default, if a member's keys cannot be downloaded (an error response, or a network failure), the failure is logged as a warning for that member, their keys are left out of `authorized_keys`, and the sync carries on with everyone else. A summary of the skipped members is logged at the end. The task still fails if the organisation or its member list cannot be fetched, or if no keys at all were downloaded, so a bad run never replaces the file with an empty one. Set `github_key_fetch_failure` to `:fail` to abort the whole sync on the first member whose keys cannot be downloaded instead.
 
 Github rate limits aren't currently respected. They are limited to 60 per hour. if you have a large number of users and are doing regular syncing from an IP address then you will be rate limited.
+
+## Releasing
+
+Releases are cut from the GitHub Releases UI. Create a release against the head of `main`, with a tag of the form `vMAJOR.MINOR.PATCH` (or `vMAJOR.MINOR.PATCH.PRE`, for example `v1.3.0.rc1`). The `Publish GEM` workflow then:
+
+1. writes the tag's version into the gemspec and, if it changed, commits that to `main` and moves the tag onto the commit, and
+2. publishes the gem to RubyGems through trusted publishing.
 
 ## Copyright
 
