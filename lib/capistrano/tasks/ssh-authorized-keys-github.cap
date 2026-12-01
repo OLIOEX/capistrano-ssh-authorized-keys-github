@@ -5,6 +5,7 @@ require_relative '../ssh_authorized_keys_github/member_keys'
 
 NO_GITHUB_ORGANISATION_PROVIDED = 'No Github organisations have been set in your configuration'
 NO_ORGANISATION_MEMBER_KEYS_FOUND = 'There are no public members for this Github organisation'
+KEY_FETCH_FAILURE_MODES = %i[log fail].freeze
 
 namespace :security do
   desc 'Cycle SSH key logins'
@@ -13,6 +14,10 @@ namespace :security do
       organisations = fetch(:github_orgs) || fetch(:github_org) || raise(NO_GITHUB_ORGANISATION_PROVIDED)
       keys = ""
       failed_members = []
+      on_fetch_failure = fetch(:github_key_fetch_failure, :log).to_sym
+      unless KEY_FETCH_FAILURE_MODES.include?(on_fetch_failure)
+        raise "github_key_fetch_failure must be one of #{KEY_FETCH_FAILURE_MODES.join(', ')}, got #{on_fetch_failure.inspect}"
+      end
       authentication = ''
       if fetch(:github_app_id) && fetch(:github_app_secret)
         authentication = "#{fetch(:github_app_id)}:#{fetch(:github_app_secret)}@"
@@ -36,6 +41,8 @@ namespace :security do
           member_keys = URI("https://#{authentication}github.com/#{member}.keys")
           result = Capistrano::SshAuthorizedKeysGithub::MemberKeys.fetch(member_keys)
           if result.error
+            raise "Failed to download keys for #{member}: #{result.error}" if on_fetch_failure == :fail
+
             warn "   - FAILED to download keys for #{member} (#{result.error}), skipping"
             failed_members << "#{organisation}/#{member}"
             next
