@@ -41,6 +41,8 @@ The task will run automatically on successful deploy. Alternatively, you can not
 
 Users in your organisation will need to have their membership public in order for SSH public keys to be sync'd to the server.
 
+If a member's keys cannot be downloaded (an error response, or a network failure), the failure is logged as a warning for that member, their keys are left out of `authorized_keys`, and the sync carries on with everyone else. A summary of the skipped members is logged at the end. The task still fails if the organisation or its member list cannot be fetched, or if no keys at all were downloaded, so a bad run never replaces the file with an empty one.
+
 Github rate limits aren't currently respected. They are limited to 60 per hour. if you have a large number of users and are doing regular syncing from an IP address then you will be rate limited.
 
 ## Copyright

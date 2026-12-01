@@ -1,6 +1,7 @@
 require 'uri'
 require 'net/http'
 require "json"
+require_relative '../ssh_authorized_keys_github/member_keys'
 
 NO_GITHUB_ORGANISATION_PROVIDED = 'No Github organisations have been set in your configuration'
 NO_ORGANISATION_MEMBER_KEYS_FOUND = 'There are no public members for this Github organisation'
@@ -11,6 +12,7 @@ namespace :security do
     run_locally do
       organisations = fetch(:github_orgs) || fetch(:github_org) || raise(NO_GITHUB_ORGANISATION_PROVIDED)
       keys = ""
+      failed_members = []
       authentication = ''
       if fetch(:github_app_id) && fetch(:github_app_secret)
         authentication = "#{fetch(:github_app_id)}:#{fetch(:github_app_secret)}@"
@@ -32,16 +34,25 @@ namespace :security do
         member_details.each do |member|
           info "   - Downloading keys for #{member}"
           member_keys = URI("https://#{authentication}github.com/#{member}.keys")
-          info = "\n      #\n"\
+          result = Capistrano::SshAuthorizedKeysGithub::MemberKeys.fetch(member_keys)
+          if result.error
+            warn "   - FAILED to download keys for #{member} (#{result.error}), skipping"
+            failed_members << "#{organisation}/#{member}"
+            next
+          end
+
+          header = "\n      #\n"\
             "      # @#{member}\n"\
             "      # #{member_keys}\n"\
             "      #\n"
-          response = Net::HTTP.get_response(member_keys)
-          raise response.body unless response.kind_of? Net::HTTPSuccess
-          keys += info + response.body.gsub(/\r\n?/, "\n")
+          keys += header + result.keys
         end
       end
-      raise raise NO_ORGANISATION_MEMBER_KEYS_FOUND unless keys.scan(/ssh-(rsa|ed25519)/).count > 0
+      unless failed_members.empty?
+        warn "Could not download keys for #{failed_members.size} member(s), who will not be in authorized_keys: " \
+          "#{failed_members.join(', ')}"
+      end
+      raise NO_ORGANISATION_MEMBER_KEYS_FOUND unless keys.scan(/ssh-(rsa|ed25519)/).count > 0
       info "Writing authorized_keys file to ./tmp"
       File.open("./tmp/authorized_keys", "w") do |f|
         f.write(keys)
